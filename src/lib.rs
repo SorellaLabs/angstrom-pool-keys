@@ -37,31 +37,29 @@ pub async fn angstrom_pool_keys<P: Provider>(
 
     let partial_key_entries = config_store.all_entries();
 
-    Ok(
-        futures::future::try_join_all(partial_key_entries.iter().map(
-            async |(pool_partial_key, config)| {
-                let (t0, t1) = crate::internal::tokens_by_partial_pool_key(
-                    provider,
-                    controller_v1_address,
-                    *pool_partial_key,
-                    block_id,
-                )
-                .await?;
-                let pool_key = PoolKey {
-                    currency0: t0,
-                    currency1: t1,
-                    fee: U24::from(0x800000),
-                    tick_spacing: I24::unchecked_from(config.tick_spacing),
-                    hooks: angstrom_address,
-                };
-                eyre::Ok(PoolKeyWithAngstromFee {
-                    inner: pool_key,
-                    pool_fee_in_e6: U24::from(config.fee_in_e6),
-                })
-            },
-        ))
-        .await?,
-    )
+    futures::future::try_join_all(partial_key_entries.iter().map(
+        async |(pool_partial_key, config)| {
+            let (t0, t1) = crate::internal::tokens_by_partial_pool_key(
+                provider,
+                controller_v1_address,
+                *pool_partial_key,
+                block_id,
+            )
+            .await?;
+            let pool_key = PoolKey {
+                currency0: t0,
+                currency1: t1,
+                fee: U24::from(0x800000),
+                tick_spacing: I24::unchecked_from(config.tick_spacing),
+                hooks: angstrom_address,
+            };
+            eyre::Ok(PoolKeyWithAngstromFee {
+                inner: pool_key,
+                pool_fee_in_e6: U24::from(config.fee_in_e6),
+            })
+        },
+    ))
+    .await
 }
 
 #[cfg(test)]
